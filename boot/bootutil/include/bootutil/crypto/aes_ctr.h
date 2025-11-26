@@ -14,9 +14,12 @@
 
 #include "mcuboot_config/mcuboot_config.h"
 
-#if (defined(MCUBOOT_USE_MBED_TLS) + \
-     defined(MCUBOOT_USE_TINYCRYPT) + defined(MCUBOOT_USE_PSA_CRYPTO)) != 1
-    #error "One crypto backend must be defined: either MBED_TLS or TINYCRYPT or PSA"
+/* Allow PSA_CRYPTO + MBED_TLS when TF-M is used, as PSA takes precedence */
+#if !defined(MCUBOOT_USE_PSA_CRYPTO) && !defined(MCUBOOT_USE_MBED_TLS) && !defined(MCUBOOT_USE_TINYCRYPT)
+    #error "At least one crypto backend must be defined: MBED_TLS, TINYCRYPT, or PSA"
+#endif
+#if defined(MCUBOOT_USE_TINYCRYPT) && (defined(MCUBOOT_USE_MBED_TLS) || defined(MCUBOOT_USE_PSA_CRYPTO))
+    #error "TINYCRYPT cannot be combined with other crypto backends"
 #endif
 
 #include "bootutil/enc_key_public.h"
@@ -72,9 +75,8 @@ int bootutil_aes_ctr_encrypt(bootutil_aes_ctr_context *ctx, uint8_t *counter,
                              const uint8_t *m, uint32_t mlen, size_t blk_off, uint8_t *c);
 int bootutil_aes_ctr_decrypt(bootutil_aes_ctr_context *ctx, uint8_t *counter,
                              const uint8_t *c, uint32_t clen, size_t blk_off, uint8_t *m);
-#endif
 
-#if defined(MCUBOOT_USE_MBED_TLS)
+#elif defined(MCUBOOT_USE_MBED_TLS)
 typedef mbedtls_aes_context bootutil_aes_ctr_context;
 static inline void bootutil_aes_ctr_init(bootutil_aes_ctr_context *ctx)
 {
